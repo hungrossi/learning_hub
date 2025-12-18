@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc Nghiệm Practice</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            padding: 20px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        #quiz-container { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 12px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2); 
+            width: 100%; 
+            max-width: 700px;
+        }
+        #stats { 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px; 
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e5e7eb;
+            font-size: 0.95rem; 
+            color: #666; 
+        }
+        .progress-bar {
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .question { 
+            font-size: 1.3rem; 
+            margin-bottom: 30px; 
+            font-weight: 600;
+            color: #1f2937;
+            line-height: 1.6;
+        }
+        .options-box {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+        .option { 
+            display: block; 
+            width: 100%; 
+            padding: 15px 18px; 
+            border: 2px solid #3b82f6;
+            border-radius: 8px; 
+            cursor: pointer; 
+            text-align: left; 
+            background: #eff6ff; 
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #1e40af;
+            position: relative;
+            padding-left: 45px;
+        }
+        .option:hover:not(.disabled):not(.answered) { 
+            background: #dbeafe; 
+            border-color: #1e40af;
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .option.disabled {
+            cursor: not-allowed;
+        }
+        .option::before {
+            content: '';
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            border: 2px solid #3b82f6;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        .option:not(.answered):hover::before {
+            border-color: #1e40af;
+            box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.2);
+        }
+        .option.correct::before { 
+            background-color: #10b981; 
+            border-color: #10b981;
+            content: '✓';
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .option.incorrect::before { 
+            background-color: #ef4444; 
+            border-color: #ef4444;
+            content: '✗';
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .option.correct { 
+            background-color: #bbf7d0; 
+            border-color: #059669; 
+            color: #065f46;
+            font-weight: 600;
+        }
+        .option.incorrect { 
+            background-color: #fecaca; 
+            border-color: #dc2626; 
+            color: #7f1d1d;
+            font-weight: 600;
+        }
+        #feedback-box {
+            display: none;
+            padding: 15px 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+            animation: slideIn 0.3s ease;
+        }
+        #feedback-box.show {
+            display: block;
+        }
+        #feedback-box.correct-feedback {
+            background-color: #d1fae5;
+            border-left: 4px solid #10b981;
+            color: #065f46;
+        }
+        #feedback-box.incorrect-feedback {
+            background-color: #fee2e2;
+            border-left: 4px solid #ef4444;
+            color: #991b1b;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #buttons-box {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+        }
+        button { 
+            padding: 12px 24px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        button:hover:not(:disabled) { 
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #next-btn, #prev-btn { 
+            flex: 1;
+        }
+        #prev-btn {
+            background: #6b7280;
+        }
+        #prev-btn:hover {
+            box-shadow: 0 5px 20px rgba(107, 114, 128, 0.4);
+        }
+        #results {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+        #results.show {
+            display: block;
+        }
+        #results h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #1f2937;
+        }
+        #results .score {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        #restart-btn {
+            width: 100%;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="quiz-view">
+        <div id="stats">
+            <div>Câu <span id="current-index">1</span> / <span id="total-questions">0</span></div>
+            <div id="score-display">Đúng: <span id="correct-count">0</span></div>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div id="question-box" class="question">Đang tải câu hỏi...</div>
+        <div id="feedback-box"></div>
+        <div id="options-box" class="options-box"></div>
+        <div id="buttons-box">
+            <button id="prev-btn" onclick="previousQuestion()">← Câu trước</button>
+            <button id="next-btn" onclick="nextQuestion()" disabled>Câu tiếp theo →</button>
+        </div>
+    </div>
+
+    <div id="results">
+        <h2>Hoàn thành!</h2>
+        <div class="score" id="final-score">0/0</div>
+        <p id="score-text">Bạn trả lời đúng <span id="correct-answers">0</span> / <span id="total-answers">0</span> câu</p>
+        <button id="restart-btn" onclick="restartQuiz()">Làm lại</button>
+    </div>
+</div>
+
+<script>
+// Paste your TXT content inside these backticks
+const rawData = `
+1.	Phần cứng máy tính là gì?
+1.	Các bộ phận cụ thể của máy tính về mặt vật lý như màn hình, chuột, bàn phím,...
+0. Cấu tạo của phần mềm về mặt logic
+0. Cấu tạo của phần mềm về mặt vật lý
+0. Cả 3 phương án đều sai
+2.	Lựa chọn nào cho thấy máy tính xách tay có lợi thế hơn so với máy tính để bàn?
+1.	Máy tính xách tay có thể mang đi bất kì đâu
+0. Một máy tính xách tay có thể tái sử dụng các thành phần của nó có thể được sử dụng cho máy tính xách tay khác
+0. Sửa máy tính xách tay ít tốn kém hơn
+0. Máy tính xách tay thường có kích thước lớn hơn máy tính để bàn
+3.	Trong máy tính, PC là chữ viết tắt của từ nào?
+0. Performance Computer
+0. Personnal Connector
+1. Personal Computer
+0. Printing Computer
+4.	Một loại máy tính có màn hình cảm ứng, khi sử dụng người dùng có thể dùng bút hoặc công cụ chọn để chạm vào, lựa chọn một đối tượng nào đó hoặc có thể nhập thông tin qua bàn phím ảo tích hợp trong máy là?
+1.	Máy tính bảng
+0. Máy chủ
+0. Máy tính để bàn
+0.Máy tính FX500
+5.	Điện thoại thông minh (smartphone) là gì?
+0. Hỗ trợ tất cả các kiểu hệ điều hành
+0. Bền hơn so với điện thoại di động khác
+0. Điện thoại chỉ có chức năng nghe và gọi
+1. Điện thoại tích hợp một nền tảng hệ điều hành di động với nhiều tính năng hỗ trợ tiên tiến
+6.	Thiết bị ngoại vi của máy tính là thiết bị nào?
+0. Máy nghe nhạc Mp3
+0. Máy tính bảng
+0. Sách điện tử
+1. Máy in
+7.	Các thiết bị dùng để nhập dữ liệu vào máy tính là?
+0. Loa máy tính
+1. Bàn phím, máy ghi hình trực tiếp, chuột, máy quét
+0. Máy fax
+0. Máy in
+8.	Những thiết bị nào sau đây được xếp vào nhóm thiết bị ngoại vi?
+0. Mainboard, CPU, CD-ROM Drive, Chuột
+0. HDD, CD- ROM Drive, FDD, bàn phím
+1. Bàn phím, chuột, màn hình, máy in
+0. Màn hình, CPU, RAM, Main
+9.	Các thành phần: RAM, CPU, thiết bị nhập xuất là?
+0. Phần mềm máy tính
+0. Thiết bị lưu trữ
+1. Phần cứng máy tính
+0. Thiết bị mạng và truyền thông
+10.	Thuật ngữ “RAM” là từ viết tắt của cụm từ?
+0. Read Access Memory
+0. Recent Access Memory
+1. Random Access Memory
+0. Read And Modify
+11.	ROM là bộ nhớ gì?
+0. Bộ nhớ tạm thời
+1. Bộ nhớ chỉ đọc
+0. Bộ nhớ đọc, ghi
+0. Bộ nhớ ngoài
+12.	CPU là gì?
+1.	Bộ xử lý trung tâm của máy tính
+0. Thiết bị lưu trữ của máy tính
+0. Thiết bị nhập liệu của máy tính
+0. Thiết bị hiển thị của máy tính
+13.	MB (Megabyte) là đơn vị đo gì?
+0. Đo tốc độ mạng
+0. Đo tốc độ của nguồn máy tính
+0. Độ phân giải màn hình
+1. Đo dung lượng của thiết bị lưu trữ như đĩa cứng
+14.	ROM là viết tắt của từ gì?
+0. Random Only Memory
+0. Read One Memory
+0. Random One Memory
+1. Read Only Memory
+15.	Phát biểu nào là đúng khi nói đến CPU?
+0. CPU được tạo bởi bộ nhớ RAM và ROM
+0. CPU lưu trữ các phần mềm người sử dụng
+0. CPU thường được tích hợp với một chip gọi là vi xử lý
+1. CPU là viết tắt của Processing Unit, là đơn vị xử lý trung tâm được tích hợp trong một chip được gọi là một vi xử lý, để xử lý dữ liệu và dịch các lệnh của chương trình
+16.	Đơn vị đo thông tin nhỏ nhất của máy tính là gì?
+1.	Bit
+0. Byte
+0. Megabyte
+0. Terabyte
+17.	Bit là gì?
+0. Là đơn vị nhỏ nhất của thông tin được sử dụng trong máy tính
+0. Là một phần tử nhỏ mang một trong 2 giá trị 0 và 1
+1. Tất cả các đáp án đều đúng
+0. Là một đơn vị đo thông tin
+18.	1 byte bằng?
+0. 2 bit
+0. 10 bit
+0. 16 bit
+1. 8 bit
+19.	1 KB bằng?
+0. 1000 bit
+1.	1024 byte
+0. 1024 bit
+0. 1000 byte
+20.	CPU thực hiện công việc nào sau đây?
+0. Lưu trữ dữ liệu
+0. Nhập dữ liệu
+0. Xuất dữ liệu
+1. Xử lý dữ liệu
+21.	Kể tên các loại bộ nhớ trong?
+0. Bộ nhớ truy cập ngẫu nhiên (RAM)
+0. Bộ nhớ chỉ đọc (ROM)
+0. Đĩa cứng (Hard disk)
+1. Bộ nhớ truy cập ngẫu nhiên (RAM) và bộ nhớ chỉ đọc (ROM)
+22.	Các thiết bị nào có thể thiếu trong một bộ máy tính?
+0. Bộ nguồn
+1. Ổ đĩa mềm
+0. Bộ nhớ RAM
+0. Màn hình
+23.	Cấu trúc chung của máy tính gồm có những khối chức năng nào?
+1.	Bộ xử lý trung tâm, bộ nhớ, thiết bị nhập/xuất
+0. Bộ xử lý trung tâm, bộ nhớ
+0. Bộ nhớ, thiết bị nhập/xuất, màn hình
+0. Bộ xử lý trung tâm, bộ nhớ, thiết bị nhập
+24.	Các thành phần cơ bản của 1 máy tính?
+0. CPU, các thiết bị lưu trữ, bộ nhớ
+1. CPU, các thiết bị lưu trữ, bộ nhớ, các thiết bị nhập và các thiết bị xuất dữ liệu
+0. CPU, bộ nhớ, các thiết bị nhập dữ liệu
+0. Bộ nhớ, các thiết bị nhập, thiết bị xuất dữ liệu và con người
+25.	Phát biểu nào là đúng khi nói đến bộ nhớ RAM và ROM??
+0. Bộ nhớ ROM thường được dùng bởi các chương trình ứng dụng để lưu trữ tạm thời. Bộ nhớ RAM được dùng để lưu các file dữ liệu
+0. Bộ nhớ RAM không bị xoá khi máy tính đã tắt. Bộ nhớ ROM bị xoá khi máy tính tắt
+1. Bộ nhớ RAM là bộ nhớ đọc và ghi, trong khi ROM là bộ nhớ chỉ đọc
+0. RAM và ROM là hai bộ nhớ truy cập ngẫu nhiên
+26.	Khi đọc các thông số cấu hình của một máy tính thông thường: 2GHZ-320GB- 4.00GB, con số 4.00GB chỉ điều gì?
+0. Chỉ tốc độ của bộ vi xử lý
+1. Chỉ dung lượng bộ nhớ truy cập ngẫu nhiên RAM
+0. Chỉ dung lượng của đĩa cứng
+0. Chỉ dung lượng của bộ nhớ chỉ đọc ROM
+27.	Đâu là thiết bị lưu trữ dữ liệu?
+0. Máy in
+1. USB
+0. Webcam
+0. Cần điểu khiển
+28.		Thành phần nào của máy tính có thể ngăn máy tính khởi động, nếu nó bị hư hỏng hoặc kết nối không đúng cách?
+0. Chuột
+0. Bàn phím
+1. Ổ đĩa cứng
+0. Máy in
+29.	Nhóm nào sau đây bao gồm các thiết bị được xếp vào cùng loại?
+0. Đĩa cứng trong, máy in, các loại đĩa quang (CD, DVD), thẻ nhớ, ổ nhớ di động
+0. Đĩa cứng trong, đĩa cứng ngoài, USB, thẻ nhớ, máy scan, ổ nhớ di động
+0. Máy in, máy scan, màn hình, loa
+1.Đĩa cứng trong, đĩa cứng ngoài, các loại đĩa quang (CD, DVD), thẻ nhớ, ổ nhớ di động
+30.	Máy Scanner được kết nối với máy tính thông qua cổng nào sau đây?
+0. RJ 45
+0. Jack 3.5
+1. USB
+0. RJ 11
+31.	Bàn phím máy tính là thiết bị nào trong các thiết bị sau?
+0. Thiết bị xuất thông tin
+0. Thiết bị lưu trữ thông tin
+0. Thiết bị thoát thông tin
+1. Thiết bị nhập thông tin
+32.	Hãy chỉ ra đâu là thiết bị nhập?
+0. Máy in
+0. Loa
+1. Máy quét
+0. Màn hình
+33.		Thiết bị nào thực hiện thao tác nhập dữ liệu trong số các thiết bị sau: Màn hình, máy in, máy vẽ, bàn phím, ổ đĩa cứng, ổ đĩa mềm, chuột, loa, máy quét?
+1.	Bàn phím, chuột, máy quét
+0. Máy in, màn hình, máy quét, chuột
+0. Máy vẽ, ổ đĩa cứng, ổ đĩa mềm, bàn phím
+0. Máy quét, Loa, chuột, màn hình
+34.		Máy điện tử dùng để thu và lưu giữ hình ảnh một cách tự động thay vì phải dùng phim ảnh là máy gì?
+0. Máy ảnh thường
+0. Webcam
+0. Máy quét ảnh
+1. Máy ảnh kỹ thuật số
+35.	Máy in và máy quét, thiết bị nào là thiết bị nhập thông tin vào máy tính?
+1.	Máy quét
+0. Máy in
+0. Cả hai
+0. Không cái nào
+36.	Thiết bị nào không thể thiếu trong một máy tính?
+0. Ổ đĩa mềm
+1. CPU
+0. Ổ đĩa CD
+0. Máy in
+37.	Các thiết bị: chuột, bàn phím, máy quét, thuộc khối chức năng nào?
+1.	Thiết bị nhập
+0. Thiết bị xuất
+0. Khối xử lý
+0. Các thiết bị lưu trữ
+38.	Hãy chọn nhóm có thiết bị không cùng nhóm với những thiết bị còn lại?
+1.	Bàn phím, chuột, máy scan, máy quét
+0. Bàn phím, chuột, máy quét, máy in, máy chiếu
+0. Máy scan, máy tính bảng, ổ đĩa mềm (FDD)
+0. Màn hình, máy in, máy chủ, điện thoại thông minh
+39.	Thiết bị nào thực hiện thao tác xuất ra dữ liệu trong số các thiết bị sau: Màn hình, máy in, bàn phím, máy chiếu, ổ đĩa mềm, chuột, loa, máy quét?
+1.	Màn hình, Máy in, máy chiếu, loa
+0. Bàn phím, chuột, máy quét, máy in
+0. Máy in, màn hình, máy quét, chuột
+0. Màn hình, ổ đĩa cứng, ổ đĩa mềm, bàn phím
+40.	Thiết bị xuất để đưa ra kết quả đã xử lý cho người sử dụng. Các thiết bị xuất thông dụng hiện nay là?
+0. Màn hình, ổ cứng
+0. Máy in, ổ mềm
+1. Màn hình, màn hình cảm ứng, máy in, loa, tai nghe 0.
+41.	Lệnh Start/Shut down hoặc Turn on / Turn of dùng để làm gì?
+0. Khởi động lại máy tính
+1. Tắt máy tính
+0. Tắt màn hình
+0. Chuyển sang chế độ tiết kiệm điện
+42.	Có bao nhiêu cách thoát khỏi một chương trình ứng dụng trong hệ điều hành Windows 10?
+1. 4
+0. 3
+0. 2
+0. 1
+43.	Khi khởi động máy tính, phần mềm nào sau đây sẽ được thực hiện trước?
+0. Phần mềm gõ tiếng Việt
+1. Hệ điều hành
+0. Phần mềm Micrsoft Office
+0. Chương trình diệt virus máy tính
+44.	Để tắt máy tính đúng cách ta chọn?
+0. Tắt nguồn điện
+0. Bấm nút Power trên hộp máy
+1. Nhấn nút Start ở góc dưới bên trái màn hình nền, chọn mục Shutdown/ Turn off
+0. Bấm nút Reset trên hộp máy
+45.	Quy trình tắt máy tính nào sau đây đảm bảo an toàn cho chương trình và dữ liệu?
+0. Đóng các file chương trình, ghi dữ liệu vào đĩa, Shutdown Windows
+1. Ghi dữ liệu vào đĩa, đóng các file chương trình, Chọn nút Start/Shut down (Turn off)
+0. Đóng các file chương trình, Shutdown Windows, tắt công tắc nguồn
+0. Không có đáp án đúng
+46.	Trong Windows 10, để ngắt ổ đĩa USB một cách an toàn, có thể dùng cách nào sau đây?
+1.	Kích chuột phải trên biểu tượng USB ở góc phải màn hình, chọn thiết bị cần gỡ bỏ và chọn Eject
+0. Đóng tất cả các chương trình đang chạy
+0. Khởi động lại HĐH Windows
+0. Không có đáp án đúng
+47.	Chế độ nghỉ màn hình (Screen Saver) trong Windows 10, có tác dụng gì?
+0. Tiết kiệm năng lượng (màn hình chờ là hình nền màu đen)
+0. Bảo mật máy tính (nếu sử dụng chế độ đăng nhập lại bằng mật khẩu)
+1. Tất cả các đáp án trên
+0. Có thể tạo ra hiệu ứng đẹp mắt giúp người sử dụng thư giãn trong lúc nghỉ ngơi
+48.	Để khởi động lại máy tính, phát biểu nào dưới đây là sai
+0. Từ cửa sổ màn hình nền nhấn nút Start - Shutdown/Turn off, sau đó chọn mục Restart
+0. Bấm nút Reset trên hộp máy
+1. Bấm nút Power trên hộp máy
+0. Nhấn tổ hợp phím Ctrl - Alt - Del, chọn mục Restart
+49.	Trong Windows 10, để thay đổi quyền của User, ta có thể dùng cách nào sau đây?
+1.	Chọn Change User Accounts Control Setting
+0. Chọn System, chọn Change the way user log on or off
+0. Chọn Windows Firewall, đánh dấu mục On hoặc Off
+0. Không có đáp án đúng
+50.	Trong hệ điều hành Windows 10, khi người dùng muốn rời khỏi máy tính, có thể dùng cách nào sau đây để khóa máy tính tạm thời?
+0. Bấm Ctrl + N, chọn Lock Computer 
+0. Bấm Alt + L, chọn Lock Computer
+1. Bấm Ctrl + Alt + Del, chọn Lock This Computer
+0. Nhấn nút Power
+51.	Lựa chọn nào sau đây trong Windows 10 cho phép tắt máy tính và lưu trữ thông tin, trạng thái các chương trình đang hoạt động trong bộ nhớ vào ổ đĩa cứng và có thể cho phép người dùng tiếp tục sử dụng chỉ cần nhấn phím bất kỳ?
+0. Kích Start, chọn Shutdown/Standby
+0. Kích Start, chọn Shutdown/Log off
+1. Kích Start, chọn Shutdown/Hibernate
+0. Nhấn tổ hợp phím Ctrl + Alt + Delete
+52.	Trong Windows 10 Phím, tổ hợp phím dùng để chụp cửa sổ hiện hành?
+1.	Windows + PrintScreen/(hoặc Alt + PrtSc)
+0. Ctrl+Print Screen
+0. Print Screen
+0. Shift+ Print Screen
+53.	Phím tắt nào dùng để đóng cửa sổ hiện hành?
+0. F1
+1. Alt+F4
+0. Tab+F9
+0. F7
+54.	Phím tắt nào sao chép một đối tượng vào ClipBoard?
+0. Ctrl+X
+0. Ctrl+V
+0. Ctrl+Z
+1. Ctrl+C
+55.	Phím tắt để cắt một đối tượng vào ClipBoard là gì?
+1.	Ctrl+X 
+0. Ctrl+M
+0. Ctrl+V
+0. Ctrl+Z
+56.	Phím tắt được sử dụng để hiển thị thực đơn Start?
+1.	Ctrl+Esc
+0. Alt+F4
+0. Alt+Tab
+0. Ctrl+Tab
+57.	Phím tắt nào để chuyển đổi giữa các cửa sổ trong Windows 10?
+0. Ctrl + T
+0. Alt + O
+1. Alt + Tab
+0. Ctrl + Alt + Tab
+58.	Để di chuyển con trỏ chuột trong khi soạn thảo, tổ hợp phím Ctrl + <- (mũi tên sang trái), có chức năng gì?
+0. Sang phải một ký tự
+1. Sang trái một từ
+0. Sang trái một ký tự
+0. Sang phải một từ
+59.	Để di chuyển con trỏ chuột trong khi soạn thảo, phím -> (mũi tên sang phải), có chức năng?
+0. Sang phải một từ
+1. Sang phải một ký tự
+0. Sang trái một ký tự
+0. Sang trái một từ
+60.	Muốn xóa ký tự đằng sau con trỏ thì nhấn phím gì?
+0. Home
+1. Delete
+0. End
+0. Ctrl
+61.	Tổ hợp phím Ctrl + C có chức năng gì?
+1.	Sao chép văn bản được chọn, và đưa vào bộ nhớ đệm
+0. Di chuyển văn bản được chọn, và đưa vào bộ nhớ đệm
+0. Hiển thị văn bản từ bộ nhớ đệm
+0. Phục hồi lại thao tác trước đó
+62.	Tổ hợp phím Ctrl + X có chức năng gì?
+0. Sao chép văn bản được chọn, và đưa vào bộ nhớ đệm
+0. Hiển thị văn bản từ bộ nhớ đệm
+0. Phục hồi lại thao tác trước đó
+1. Di chuyển văn bản được chọn, và đưa vào bộ nhớ đệm
+63.	Giả sử bạn đang soạn thảo văn bản trên máy tính và bỗng nhiên bàn phím của bạn gặp sự cố, không gõ được kí tự. Bạn xử lý như thế nào?
+1.	Tìm và mở ứng dụng bàn phím ảo (On-Screen Keyboard) có sẵn của hệ điều hành Windows 10 để bật bàn phím ảo
+0. Kích hoạt ứng dụng kiểm tra phần cứng máy tính
+0. Kết nối máy tính với màn hình của máy tính khác để tiếp tục soạn thảo văn bản
+0. Kiểm tra lại kết nối mạng máy tính
+64.	Khi kích đúp chuột vào thanh tiêu đề của một cửa sổ đang ở kích thước cực đại trong hệ điều hành Windows 10 sẽ?
+0. Thu cửa sổ về kích thước cực tiểu
+0. Chuyển về chế độ cho phép thay đổi kích thước cửa sổ
+1. Thu cửa sổ về kích thước trước đó
+0. Đóng cửa sổ đó
+65.	Trong các biểu tượng ứng dụng sau đây, biểu tượng nào không hiển thị trên màn hình nền Desktop?
+1.	Máy in HP
+0. Taskbar
+0. Recycle Bin
+0. Đồng hồ hệ thống
+66.	Phần mềm nào dưới đây nếu không được cài đặt máy tính sẽ không hoạt động?
+0. Chrome
+0. Vietkey
+1. Windows
+0. Norton AntiVirus
+67.	Để thay đổi kiểu hiển thị ngày tháng năm trong Windows 10 được thiết lập ở đâu?
+0. Control Panel - System
+1. Truy cập vào mục Settings > Time & language > Date & time.
+0. Control Panel - Display
+0. Control Panel - Regional
+68.	Trong hệ điều hành Windows 10, muốn thay đổi hình nền cho màn hình Desktop, ta nhấp phải chuột tại vùng trống trên Desktop và chọn chức năng nào?
+0. Screen Resolutions
+1. Vào Setting/ Personalization, chọn Background
+0. Gadgets
+0. New - Briefcase
+69.	Chức năng nào trong Windows cho phép thiết lập các thông số cho môi trường làm việc?
+1.	Control Panel
+0. System Restore
+0. System Informations
+0. Taskbar and Start Menu
+70.	Để gỡ bỏ một máy in đã cài đặt, ta thực hiện theo cách nào sau đây?
+0. Chọn Add/Remove Hardware sau đó chọn biểu tượng máy in cần gỡ bỏ
+1. Tại cửa sổ Printers and Faxes, nhấp phải chuột vào máy in và chọn Remove Device
+0. Chọn Device Manager sau đó chọn biểu tượng máy in cần gỡ bỏ
+0. Gỡ bỏ máy tin trong Control Panenl
+71.	Trong HĐH Window để gỡ bỏ 1 chương trình đã được cài đặt trong máy tính ta vào phần Setting sau đó tìm Chọn biểu tượng chương trình cần gỡ bỏ và chọn?
+0. Change
+1. Uninstall
+0. Update
+0. Delete
+72.	Để hiển thị được Computer trên màn hình nền thì làm như thế nào?
+0. Nhấn phím Ctrl + C
+1. Kích chuột vào nút Start/Nhấp phải chuột vào Computer và chọn Show on Desktop
+0. Nhấn Ctrl + V
+0. Nhấn Ctrl + X
+73.	Trong HĐH Windows có thể gỡ/xóa bỏ một phần mềm ứng dụng đã cài đặt được không?
+0. Không
+1. Có
+0. Tùy vào phần mềm
+0. Tất cả đều sai
+74.	Trong hệ điều hành Windows, để sửa lại ngày/giờ cho hệ thống máy tính, sử dụng công cụ nào sau đây?
+0. Date and Time trong cửa sổ My Computer
+1. Date and Time trong phần Setting
+0. Date and Time trong cửa sổ Internet Explorer
+0. Date and Time trong cửa sổ My Networking
+75.	Trong hệ điều hành Windows, để thay đổi lại cách biểu diễn ngày/giờ, sử dụng công cụ nào sau đây?
+0. Date and Time
+0. System Infomations
+0. Display
+1. Region and Language
+76.	Để thiết lập chế độ nghỉ màn hình (Screen Saver) trong Windows, ta sử dụng công cụ nào sau đây trong Setting?
+1.	System/Display
+0. Device Manager
+0. Taskbar and Start Menu
+0. Auto Play
+77.	Trong HĐH Windows, để xem những chương trình nào đã được Updates thì chọn chức năng nào?
+0. Không làm gì
+0. Xóa biểu tượng chương trình trong menu Start
+1. View Installed Updates
+0. Kích chuột phải vào biểu tượng rồi bấm tổ hợp phím Shift + Delete
+78.	Chức năng nào cho phép tạo các tài khoản để truy cập vào máy tính?
+1.	User Accounts
+0. Windows Explorer
+0. Desktop
+0. Multimedia 
+79.	Trong hệ điều hành Windows, để thay đổi ngày/ giờ cho hệ thống máy tính, sử dụng công cụ nào sau đây?
+0. Date and Time trong cửa sổ My Computer
+1. Date and Time trong cửa sổ Control Panel
+0. Date and Time trong cửa sổ Internet Explorer
+0. Không có đáp án đúng
+80.	Trong hệ điều hành Windows, để lấy lại mặc định ngày/giờ của hệ thống, sử dụng công cụ nào sau đây?
+0. Date and Time
+0. System Infomations
+0. Không có đáp án đúng 1.
+81.	Hãy chọn một cách khởi động Microsoft Office Word?
+0. Start\ Program\ MD-Word.
+0. Start\ Run\ gõ Word.exe\ Ok
+1. Kích đúp chuột vào biểu tượng shortcut Microsoft Office Word trên màn hình
+0. Kích đúp chuột vào biểu tượng shortcut Microsoft Office Powerpoint
+82.	Hãy cho biết chức năng của tổ hợp phím Ctrl + E?
+1.	Căn thẳng nội dung được chọn ở giữa văn bản
+0. Căn thẳng lề trái văn bản
+0. Căn thẳng lề phải văn bản
+0. Vào View -> Page setup Căn thẳng lề trên văn bản
+83.	Tập tin MS Word 2016 được lưu lại có phần mở rộng định dạng mặc định là:
+1.	.docx
+0. .doc
+0. .xlsx
+0. .pdf
+84.	Tổ hợp phím Ctrl+K có tác dụng gì?
+0. Mở hộp thoại Font
+0. Mở hộp thoại Paragraph
+1. Mở hộp thoại tạo các liên kết (Hyperlink)
+0. Mở hộp thoại tìm kiếm
+85.	Trong các phần mềm sau đâu là phần mềm có thể dùng để soạn thảo văn bản?
+1.	Cả (1)+(2)+(3)
+0. Microsoft Word (1)
+0. LibreOffice Writer(2)
+0. OpenOffice Write(3)
+86.	Chương trình soạn thảo văn bản có chức năng chính là gì?
+0. Hiển thị nội dung văn bản trên màn hình (1)
+1. Cả (1)+(2)+(3)
+0. Cho phép người dùng sửa đổi, bổ sung tại vị trí bất kì trong văn bản (2)
+0. Cho phép lưu trữ, ín ấn văn bản (3)
+87.	Để đóng văn bản đang làm việc chúng ta thực hiện:
+1.	File/Close
+0. File/Open
+0. File/Save
+0. File/Print
+88.	Lệnh nào cho phép lưu tài liệu vào trong máy tính:
+0. File/Save As
+0. File/Close
+0. File/Save as wizard
+1. File/Save
+89.	Tổ hợp phím Ctrl + N có chức năng gì?
+0. Lưu tài liệu
+1. Tạo tài liệu mới
+0. Mở tài liệu
+0. Đóng tài liệu
+90.	Tên văn bản đang làm việc được hiển thị trên thanh:
+1.	Thanh tiêu đề
+0. Thanh trạng thái
+0. Thanh truy cập nhanh
+0. Thanh thước kẻ
+91.	Thanh truy cập nhanh chứa các chức năng mặc định nào?
+0. Save, Undo, Copy
+0. Save,Copy, redo
+1. Save, undo, redo
+0. Save, undo, Print
+92.	Chế độ hiển thị Print Layout là chế độ:
+0. Hiển thị văn bản theo kiểu phóng to kích thước font chữ
+0. Hiển thị văn bản trong chế độ web
+0. Hiển thị văn bản được phóng to
+1. Hiển thị văn bản như khi được in ra giấy
+93.	Chế độ hiển thị nào chỉ cho phép hiển thị văn bản để đọc, không được sửa?
+0. Print Layout
+1. Full Screen Reading
+0. Web Layout
+0. Page Layout
+94.	Lệnh Help của Microsoft Word có chức năng:
+0. Tìm kiếm thông tin trên Internet
+0. Thay thế thông tin cần tìm kiếm
+1. Trợ giúp tìm kiếm thông tin trên Word
+0. Mở ra trang tìm kiếm để nhìn thấy thông tin từng chức năng
+95.	Muốn
+1.
+0.
+0. F3
+0. F4
+96.	Muốn tìm kiếm với chức năng Help của Microsoft Word cần có:
+0. Máy tính có Word và được kết nối mạng
+0. Máy tính có đủ Unikey và Vietkey
+0. Máy tính có Word và Unikey
+1. Máy tính có phần mềm Word 2010 trở lên
+97.	Chế độ hiển thị nào chỉ cho phép hiển thị văn bản theo kiểu Website?
+0. Full Screen Reading
+0. Print Layout
+0. Page Layout
+1. Web Layout
+98.	Thanh Zoom hiển thị 100% có nghĩa là:
+1.	Văn bản được hiển thị như khi được in ra giấy
+0. Văn bản đang được hiển thị ở chế độ Full Screen Reading
+0. Văn bản được phóng to gấp đôi so với ban đầu
+0. Văn bản đang được hiển thị ở chế độ Website.
+99.	Để sắp xếp các cửa sổ văn bản trên màn hình Word theo thứ tự ta sử dụng Tab nào?
+1.	View
+0. Home
+0. File
+0. Page Layout
+100.	Chế độ nào cho phép hiển thị màn hình với kích thước hiển thị lớn nhất?
+0. Draft
+1. Full Screen Reading
+0. Outline
+0. Web Layout
+101.	Để chuyển đổi giữa các file văn bản đang mở trong Word ta thực hiện:
+0. View/Show
+0. View/Split
+0. View/Arrange All
+1. View/Switch Windows
+102.	Để phóng to màn hình soạn thảo văn bản ta thực hiện như thế nào?
+0. Click chuột vào nút Maximize tại góc trên cùng bên trái màn hình
+0. Click chuột vào nút Maximize tại góc trên cùng bên dưới màn hình
+1. Click chuột vào nút Maximize tại góc trên cùng bên phải màn hình
+0. Click chuột vào nút Maximize tại góc trên cùng bên trên màn hình
+103.	Mục Save AutoRecover information every để xác lập:
+1.	Thời gian để lưu file tự động
+0. Thời gian để mở file tự động
+0. Thời gian để đóng file tự động
+0. Thời gian để lưu file dưới định dạng một tên khác
+104.	Để thay đổi thư mục lưu văn bản mặc định ta thực hiện:
+0. File/Options/Save/Auto Recover file location
+1. File/Options/Save/Default file location
+0. File/Save/Default file location
+0. File/Save/Defaunt file location
+105.	Muốn hiển thị đường biên văn bản ta thực hiện
+1.	File/Options/Advanced/đánh dấu lựa chọn Show Text Boundaries
+0. Home/Options/Advanced/đánh dấu lựa chọn Show Text Boundaries
+0. Insert/Options/Advanced/đánh dấu lựa chọn Show Text Boundaries
+0. View/Options/Advanced/đánh dấu lựa chọn Show Text Boundaries
+106.	Trong soạn thảo Microsoft Office Word, công dụng của tổ hợp phím Ctrl + O là
+1.	Mở một file đã lưu trên ổ đĩa máy tính
+0. Mở một file mới
+0. Đóng file đang mở
+0. Lưu file
+107.	Để mở một văn bản có sẵn ta dùng tổ hợp phím nào?
+1.	Ctrl+O
+0. Ctrl+Shift+O
+0. Shift+O
+0. Alt+O
+108.	Để chèn phần bảng dữ liệu trong Excel sang file Word ta thực hiện như sau:
+0. Vào Home/ Paste/Paste Special/ Microsoft Excel 2003 Worksheet Object /OK
+0. Copy phần dữ liệu định chèn. Vào Home/ Paste/Microsoft Excel 2003 Worksheet Object
+/OK
+1. Copy phần dữ liệu định chèn, Vào Home/ Paste/ Paste Special/ Microsoft Excel 2003 Worksheet Object /OK
+0. Copy phần dữ liệu định chèn. Vào Home/ Paste Special/ Microsoft Excel 2003 Worksheet Object
+109.	© được gọi là:
+1.	Ký hiệu đặc biệt
+0. Chữ viết
+0. Kí tự thông thường
+0. Hình ảnh
+110.	Để chèn được dấu ≥ vào văn bản, ta thực hiện:
+1.	Insert/ Symbol
+0. Dấu ≥ được tích hợp sẵn trên bàn phím, chỉ cần gõ
+0. Vào thanh Quick Access Toolbar/ Spelling and Grammar
+0. Gõ dấu > và gõ dấu =
+111.	Để chèn được ký hiệu ® ta thực hiện các bước:
+0. Insert/ Symbol/ More Symbols/ Wingdings
+0. Insert/ Symbol/ More Symbols/ Webdings
+0. Insert/ Symbol/ More Symbols/ Symbol/ Special Character
+1. Insert/ Symbol/ More Symbols/ Special Character
+112.	Tổ hợp phím Ctrl + S có chức năng:
+1.	Lưu tài liệu
+0. Mở tài liệu
+0. Đóng tài liệu
+0. Tạo tài liệu mới
+113.	Để lưu văn bản hiện thời thành một tên mới ta thực hiện:
+0. File/Save
+0. Home/Save As
+0. Home/Save
+1. File/Save As
+114.	Khi lưu văn bản, ta có thể lưu với các phần mở rộng là?
+0. .doc,.xlsx,.pdf
+0. .docx,.xlsx,.pdf
+0. .docx,.xls,.pdf
+1. .doc, .docx,.pdf
+115.	Để sắp xếp tất cả các cửa sổ văn bản đang mở trên màn hình máy tính chúng ta thực hiện:
+0. Home/ Window/ Arrange All
+1. View/ Window/ Arrange All
+0. File/ Window/ Arrange All
+0. Review/ Window/ Arrange All
+116.	Để sắp xếp các cửa sổ văn bản trên màn hình Word theo thứ tự nào đó ta thực hiện như thế nào?
+0. Vào Home/ Trong nhóm Window chọn kiểu sắp xếp thích hợp
+0. Vào Review/ Trong nhóm Window chọn kiểu sắp xếp thích hợp
+1. Vào View/ Trong nhóm Window chọn kiểu sắp xếp thích hợp
+0. Vào Insert/ Trong nhóm Window chọn kiểu sắp xếp thích hợp
+117.	Để xóa một văn bản ta thực hiện?
+0. Chọn văn bản cần xóa/ Click chuột/ Chọn Delete
+1. Chọn văn bản cần xóa/ Click phải chuột/ Chọn Delete
+0. Click phải chuột/ Chọn Delete
+0. Chọn văn bản cần xóa/ Click phải chuột/ Chọn Remove
+118.	Để chọn (bôi đen) toàn bộ văn bản ta thực hiện:
+0. Click chuột trái 3 lần liên tiếp tại lề phải văn bản
+0. Click chuột phải 3 lần liên tiếp tại lề trên văn bản
+0. Click chuột trái 3 lần liên tiếp tại lề dưới văn bản
+1. Đưa con trỏ vào văn bản đang mở sau đó nhấn Ctrl +A
+119.	Để di chuyển đến một trang bất kì trong văn bản ta làm thế nào?
+0. Bấm tổ hợp phím Ctrl+F, trong mục Enter Page Number nhập số trang cần đến.
+0. Bấm tổ hợp phím Ctrl+H, trong mục Enter Page Number nhập số trang cần đến.
+1. Bấm tổ hợp phím Ctrl+G, trong mục Enter Page Number nhập số trang cần đến.
+0. Bấm tổ hợp phím Ctrl+D, trong mục Enter Page Number nhập số trang cần đến.
+120.	Muốn tạo được dấu % từ bàn phím ta làm thế nào
+0. Giữ phím Ctrl và ấn số 5
+0. Ấn số 5
+0. Giữ phím Alt và ấn số 5
+1. Giữ phím Shift và ấn số 5
+121.	Microsoft Excel là công cụ dùng để:
+0. Soạn thảo
+0. Trình chiếu
+1. Tính toán
+0. Gửi thư
+122.	Phần mở rộng mặc định của tệp được tạo bằng Microsoft Excel 2016 là gì?
+0. XLXS
+0. XSLX
+0. XXLS
+1. XLSX
+123.	Trong MS Excel, muốn nhờ chương trình giúp đỡ về một vấn đề gì đó, ta nhấn phím:
+1.	F1
+0. F2
+0. F3
+0. F4
+124.	Với cùng một nội dung, kích thước của tệp có phần mở rộng xls so với tệp có phần mở rộng xlsx như thế nào?
+0. Kích thước 2 tệp bằng nhau
+0. Tệp có phần mở rộng xls có kích thước nhỏ hơn so với tệp có phần mở rộng xlsx
+1. Tệp có phần mở rộng xls có kích thước lớn hơn so với tệp có phần mở rộng xlsx
+0. Tệp có phần mở rộng xls có kích thước lớn hơn so với tệp có phần mở rộng xlsx 10 lần
+125.	Một trong những thuật ngữ sau không phải dùng để chỉ một thành phần của Excel?
+0. WorkBook
+0. WorkSheet
+1. Workdocument
+0. WorkSpace
+126.	Trong Microsoft Excel, cách nào để mở một tệp Excel đã có trên máy tính?
+0. Ctrl + M
+0. Ctrl+N
+0. Ctrl + W
+1. Ctrl+O
+127.	Trong Microsoft Excel, cách nào để mở một tệp Excel đã có trên máy tính?
+0. Ctrl + M
+0. Ctrl+N
+0. Ctrl + W
+1. Ctrl+O
+128.	Trong Microsoft Excel, cách nào để đóng một tệp?
+1.	Ctrl+F4
+0. Alt+F4
+0. Shift+F4
+0. F4
+129.	Trong Microsoft Excel, cách nào để tạo mới một tệp?
+0. Ctrl + O
+1. Ctrl+N
+0. Ctrl + M
+0. Ctrl + W
+130.	Trong Microsoft Excel, cách nào để lưu tệp hiện thời với tên mới?
+0. F11
+0. F10
+0.	F9
+1.	F12
+131.	Trong Microsoft Excel, phương án nào dưới đây không phải là địa chỉ ô?
+1.	$12$A
+0. $A$12
+0. A$12
+0. A12
+132.	Trong Microsoft Excel, phương án nào dưới đây là địa chỉ tuyệt đối?
+0. $A$12
+0. $12$A
+0. A$12$
+1.	A12
+133.	Trong Microsoft Excel, phương án nào dưới đây là địa chỉ hỗn hợp?
+1.	$A12
+0. $A$12
+0. A12$
+0. A12
+134.	Trong công thức của Microsoft Excel, sử dụng phím nào để chuyển đổi địa chỉ tuyệt đối sang địa chỉ tương đối hoặc ngược lại cho ô hoặc vùng đã chọn?
+0. F3
+1. F4
+0. F2
+0. F5
+135.	Trong bảng tính Excel, vùng là tập hợp nhiều ô kế cận tạo thành hình chữ nhật, địa chỉ vùng được thể hiện như câu nào sau đây là đúng?
+0.	B1...H15
+0. B1-H15
+0. B1..H15
+1.	B1:H15
+136.	Trong MS Excel, giả sử tại ô B5 có công thức = A1+$B$2+C$3. Sau khi sao chép công thức đó từ ô B5 đến ô D8 sẽ có công thức:
+0. = C1 + $B$2 + E$3
+0. = A4 + $B$2 + C$3
+0. Báo lỗi
+1. = C4 + $B$2 + E$3
+137.	Theo mặc định ký tự dạng ngày tháng sẽ được:
+0. Canh đều hai bên
+1. Canh bên phải ô
+0. Canh bên trái ô
+0. Canh giữa ô
+138.	Đáp án nào sau đây đúng? Khi nhập dữ liệu vào bảng tính Excel thì:
+0. Dữ liệu kiểu số sẽ mặc định căn lề trái
+1. Dữ liệu kiểu ký tự sẽ mặc định căn lề trái
+0. Dữ liệu kiểu thời gian sẽ mặc định căn lề trái
+0. Dữ liệu kiểu ngày tháng sẽ mặc định căn lề trái
+139.	Các kiểu dữ liệu thông dụng của Excel là :
+1.	Kiểu chuỗi, kiểu số, kiểu lôgic, kiểu ngày tháng, kiểu công thức
+0. Kiểu số, kiểu lôgic, kiểu ngày tháng
+0. Kiểu chuỗi, kiểu văn bản, kiểu ngày tháng
+0. Kiểu công thức, kiểu hàm, kiểu số, kiểu ngày tháng
+140.	Để chọn toàn bộ các ô trên bảng tính bằng tổ hợp phím ta nhấn:
+0. Ctrl + Alt
+1. Ctrl + A
+0. Ctrl + Alt +Space
+0. Ctrl + Alt + Shift
+141.	Để chọn nhiều vùng trong MS Excel, khi chọn ta nhấn phím:
+0. Shift
+0. Esc
+1. Ctrl
+0. Alt
+142.	Tổ hợp phím Shift + một trong bốn phím mũi tên thực hiện chức năng gì?
+1.	Bôi đen (Chọn)
+0. Di chuyển con trỏ
+0. Không thực hiện chức năng nào
+0. Xóa dữ liệu
+143. Để hủy kết quả vừa làm ta chọn:
+0. Redo
+0. Back
+0. Delete
+1. Undo
+144. Trong bảng tính Excel, để sửa dữ liệu trong một ô tính mà không cần nhập lại, ta thực hiện:
+1.	F2
+0. F3
+0. F4
+0. F5
+145.	Để nhanh chóng xem các thí sinh xếp loại "xuất sắc", ta bôi đen toàn bộ vùng có chứa dữ liệu cần xem rồi sử dụng công cụ gì trong số các công cụ sau
+1.	Vào menu Data, chọn Filter - Autofilter
+0. Vào menu View, chọn mức "xuất sắc"
+0. Vào menu Data, chọn Validation
+0. Vào menu Tools, chọn Quick view, chọn mức "xuất sắc"
+146.	Trong Excel muốn sắp xếp dữ liệu sau khi quét khối phần dữ liệu muốn sắp xếp ta chọn?
+0. Data --> Filter…
+0. Data --> Index…
+1. Data --> Sort…
+0. Data --> Form…
+147.	Tại D2 có công thức "=B1+C1", khi sao chép sang ô E2 thì E2 có công thức là:
+1. =C1+D1
+0. =B1+D1
+0. =C1+D2
+0. =C2+D2
+148.	Trong bảng tính Excel, tại ô A2 có sẵn dãy kí tự "1Angiang2". Nếu sử dụng sao chép công thức để điền dữ liệu đến các cột B2, C2, D2, E2; thì kết quả nhận được tại ô E2 là:
+0. 5Angiang6
+0. 5Angiang2
+1. 1Angiang6
+0. 1Angiang2
+149.	Trong bảng tính Excel, tại ô A2 có sẵn giá trị dãy kí tự "1 Angiang 2". Nếu sử dụng sao chép công thức để điền dữ liệu đến các ô B2, C2, D2, E2 ; thì kết quả nhận được tại ô E2 là:
+0.	1 Angiang 2
+0.1	Angiang 6
+0.2	Angiang 2
+1.	5 Angiang 2
+150.	Để di chuyển vùng dữ liệu từ nơi này sang nơi khác ta nhấn:
+0. Ctrl + p
+0. Ctrl + v
+1. Ctrl + x
+0. Ctrl + c
+151.	Để xoá một cột, bôi đen cột và chọn?
+0. Insert\Delete\Delete Sheet Rows
+0. Insert\Delete\Worksheet
+0. Home\Delete\Clear
+1. Home\Delete\Delete Sheet Columns
+152.	Để xoá một hàng, bôi đen hàng và chọn?
+1.	Home\Delete\Delete Sheet Rows
+0. Home\Delete\Delete Sheet Columns
+0. Home\Delete\Clear
+0. Insert\Delete\Worksheet
+153.	Giả sử đã bôi đen một hàng trong Excel. Lệnh nào trong số các lệnh sau cho phép chèn thêm một hàng vào vị trí phía trên hàng đang chọn.
+0. Vào thực đơn Insert, chọn Cells
+1. Vào thực đơn Insert, chọn Rows.
+0. Vào thực đơn Insert, chọn Columns
+0. Vào thực đơn Insert, chọn Object
+154.	Để thay đổi độ rộng của cột, ta thực hiện chức năng nào?
+0. Home\Format\Row Height
+1. Home\Format\Column Width
+0. Home\Format\AutoFit Row Height
+0. Home\Format\AutoFit Column Width
+155.	Trong bảng tính MS Excel 2016, để giữ cố định hàng hoặc cột trong cửa sổ soạn thảo, ta đánh dấu hàng hoặc cột, chọn:
+0. Thẻ Review – Freeze Panes
+1. Thẻ View – Freeze Panes
+0. Thẻ Page Layout – Freeze Panes
+0. Thẻ Home – Freeze Panes
+156.	Trong MS Excel 2016, để ẩn cột ta có thể thực hiện:
+0. ViewformatHide & UnhideHide columns
+0. FomulasformatHide & UnhideHide columns
+0. DataformatHide & UnhideHide columns
+1. Chọn cột cần ẩn/ Kích chuột phải chọn Hide
+157.	Để giữ cố định hàng được lặp lại qua các trang, ta chọn hàng bên dưới hàng đó và thực hiện:
+1.	View\Freeze Panes
+0. Review\Freeze Panes
+0. Data\Freeze Panes
+0. Page Layout\Freeze Panes
+158.	Để đổi tên một sheet ta chọn:
+0. Chuột trái lên tên sheet\Delete
+1. Chuột phải lên sheet\Rename
+0. Chuột phải lên sheet\Insert
+0. Cả ba cách đều sai
+159.	Sheet được chèn thêm vào bảng tính sẽ nằm ở vị trí:
+0. Trước sheet đang mở
+0. Sau sheet đang mở
+0. Trước tất cả các sheet
+1. Phía sau tất cả các sheet
+160.	Thao tác để di chuyển đến một sheet khác trong cùng một tập tin?
+0. Nhấn phím F5 và số thứ tự của các sheet
+0. Nhấn phím F2 và số thứ tự của các sheet
+0. Nhấn phím F3 và số thứ tự của các sheet
+1. Nhấn chuột lên tên sheet cần di chuyển đến hoặc nhấn tổ hợp phím Ctrl + PgUp hoặc Ctrl
++ PgUp
+161.	Để một bài thuyết trình đạt hiệu quả cao, chúng ta cần quan tâm tới vấn đề nào đầu tiên ?
+0. Đối tượng nghe bài thuyết trình
+0. Phương pháp thuyết trình
+0. Hình thức thuyết trình
+1. Nắm vững nội dung cần thuyết trình
+162.	Cấu trúc chung của một bài thuyết trình gồm có bao nhiêu phần ? 0. 1
+0. 2
+1. 3
+0. 4
+163.	Trong Powerpoint, phần mở rộng của tên file là nhóm ký tự nào?	0. #NAME!
+0. ppts
+0. ppt
+1. pptx
+0. pptt
+164.	Trong Powerpoint 2016, thoát khỏi chương trình bằng cách?
+0. Nhấn nút Close
+0. Nhấn tổ hợp phím Alt + F4
+1. Tất cả đểu đúng
+0. Vào File/ Close
+165.	Để mở chương trình Powerpoint 2016, ta làm thế nào?
+0. Kích đúp chuột trái vào biểu tượng Powerpoint 2016 trên màn hình desktop
+0. Kích chuột phải vào biểu tượng Powerpoint 20106 trên màn hình desktop/Open
+1. Tất cả các đáp án đều đúng
+0. Start/All Programs/Microsoft Office/Powerpoint 2010
+166.	Trong Powerpoint, thanh công cụ truy cập nhanh có tên là?
+1.	Quick Access Toolbar
+0. Quick Toolbar Access
+0. Access Quick Toolbar
+0. Toolbar Quick Access
+167.	Trong PowerPoint 2016, thao tác nào sau đây để tùy chọn phần ẩn/hiện của các thanh công cụ ?
+1.	Vào File/Options/Customize Ribbon
+0. Vào File/Options/Advanced
+0. Vào File/Options/General
+0. Vào File/Options/Proofing
+168.	Để truy nhập hệ thống trợ giúp trên PowerPoint sử dụng phím hay tổ hợp phím nào ?
+0. ESC
+0. C t r l  +  H
+1. F1
+0. Alt + Tab
+169.	Trong Powerpoint 2016, cách nào để mở 1 bản trình bày (Presentation) có sẵn trong máy tính?
+0. File/Close
+0. File/Edit
+1. File/Open
+0. File/Save
+170.	Trong Powerpoint 2016, thao tác File/Open dùng để làm gì?
+1.	Mở 1 bản trình bày (Presentation) có sẵn trong máy tính
+0. Đóng 1 bản trình bày (Presentation) có sẵn trong máy tính
+0. Lưu 1 bản trình bày (Presentation) có sẵn trong máy tính
+0. Xóa 1 bản trình bày (Presentation) có sẵn trong máy tính
+171.	Trong Powerpoint 2016, để thoát file hiện hành, ta làm thế nào?
+0. File/Save
+0. File/Open
+1. File/close
+0. File/Edit
+172.	Trong Powerpoint 2016, thao tác File/Close dùng để làm gì?
+0. Lưu file hiện tại
+0. Xóa file hiện tại
+0. Sao chép file hiện tại
+1. Đóng file hiện tại
+173.	Trong Trong Powerpoint 2016, có 3 file đang mở, thao tác chọn File/Close dùng để làm gì?
+1.	Đóng file hiện tại
+0. Thoát khỏi Powerpoint
+0. Đóng Slide hiện tại
+0. Tắt máy tính
+174.	Trong Powerpoint 2016, cách nào để tạo một bản trình bày (Presentation) mới?
+0. Insert/New Slide/Create
+0. File/New Presentation/Create
+1. File/New/Blank Presentation/Create
+0. Insert/New/Blank Presentation/Create
+175.	Trong Powerpoint 2016, thao tác nào sau đây để tạo mới 1 tập tin trình diễn theo mẫu giao diện (Themes) của chương trình?
+1.	Vào File / New / Themes / Chọn mẫu / Create
+0. Vào Home / New / Themes / Chọn mẫu / OK
+0. Vào Home / New / Themes / Chọn mẫu / Create
+0. Vào File / New / Themes / Chọn mẫu / OK
+176.	Trong Powerpoint 2016, thao tác nào sau đây để tạo mới 1 tập tin trình diễn theo mẫu (Sample templates) của chương trình?
+0. Vào Home / New / Sample templates / Chọn mẫu / Create
+1. Vào File / New / Sample templates / Chọn mẫu / Create
+0. Vào Design / New / Sample templates / Chọn mẫu / Create
+0. Vào Insert / New / Sample templates / Chọn mẫu / Create
+177.	Trong Powerpoint 2016, để chuyển sang chế độ hiển thị đọc ta thực hiện?
+0. Vào View, chọn Reading Mode
+0. Vào Review, chọn Reading Mode
+0. Vào Review, chọn Reading View
+1. Vào View, chọn Reading View
+178.	Trong Powerpoint 2016, chế độ hiển thị nào cho phép thực hiện sắp xếp lại các Slide?
+0. View/ Normal
+0. View/ Page Layout
+1. View/ Slide Sorter
+0. View/ Reading View
+179.	Trong Powerpoint, tổ hợp phím Shift + F9 được sử dụng để?
+0. Chuyển sang chế độ đọc
+1. Bật, hoặc Tắt chế độ khung lưới khi soạn thảo
+0. Tắt chế độ khung lưới khi soạn thảo
+0. Bật chế độ khung lưới khi soạn thảo
+180.	Trong Powerpoint, tổ hợp phím Shift + Alt + F9 được sử dụng để?
+0. Bật thanh thước kẻ
+1. Bật hoặc Tắt thanh thước kẻ
+0. Tắt thanh thước kẻ
+0. Tất cả đều sai
+181.	Trong PowerPoint 2016, thao tác nào sau đây dùng để bật, tắt khung lưới Gridlines?
+0. Nhấn tổ hợp phím Shift + F9
+0. Vào View chọn Gridlines
+1. Tất cả đều đúng
+0. Vào Home / Arrange / Align / View Gridlines
+182.	Trong Powerpoint 2010, để lưu file, ta làm thế nào?
+0. File/Open
+0. File/Close
+0. File/Edit
+1. File/Save
+183.	Trong Powerpoint 2016, thao tác File/Save dùng để làm gì?
+0. Xóa file hiện tại 
+0. Sao chép file hiện tại
+0. Đóng file hiện tại
+1. Lưu file hiện tại
+184.	Trong Powerpoint 2010, thao tác Ctrl + S dùng để làm gì?
+0. Xóa file hiện tại
+0. Sao chép file hiện tại
+0. Đóng file hiện tại
+1. Lưu file hiện tại
+185.	Trong Powerpoint 2016, để chuyển tập tin trình diễn sang dạng video?
+0. File / Save As/ Save As Type/ PowerPoint Presentation
+1. File / Save As/ Save As Type/ Windows Media Video
+0. File / Save As/ Save As Type/ PDF
+0. File / Save As/ Save As Type/ Word
+186.	Trong Powerpoint 2016, để đặt mật khẩu cho file hiện tại?
+0. Vào File/Save / Protect Presentation / Encrypt with Password.
+1. Vào File/ Info/ Protect Presentation/ Encrypt with Password.
+0. Vào Home / Info / Protect Presentation / Encrypt with Password.
+0. Vào Home / Save / Protect Presentation / Encrypt with Password.
+187.	Trong Powerpoint 2016, chọn phát biểu đúng?
+0. Không cho phép lưu các Slide thành tập tin định dạng hình ảnh JPG
+0. Tổ hợp CTRL + O dùng để tạo thêm 1 trang Slide mới
+0. Lệnh Rehearse Timings dùng để xóa 1 Slide
+1. Cho phép lưu các Slide thành tập tin định dạng văn bản điện tử PDF
+188.	Trong PowerPoint 2016, thao tác nào sau đây để thiết lập thư mục lưu trữ mặc định?
+1.	File / Option / Save / Default file location.
+0. File / Save / Default file location
+0. Option / Save / Default file location
+0. File / Save / Option / Default file location.
+189.	Trong Powerpoint 2016, thao tác File / Option / Save / Default file location dùng để làm gì?
+0. Thiết lập các thông số cho các trang in
+0. Thiết lập thông số cho toàn bộ Slide
+1. Thiết lập thư mục lưu trữ mặc định
+0. Thiết lập theme cho toàn bộ Slide
+190.	Trong PowerPoint 2016, thao tác nào sau đây để mở một bài thuyết trình đồng thời trên hai của sổ ?
+0. Vào Review/New Windows
+0. Vào Home/New Windows
+1. Vào View/New Windows
+0. Vào Data/New Windows
+191.	Mỗi trang trình diễn trong Powerpoint được gọi là?
+1.	Một Slide
+0. Một Page
+0. Một Sheet
+0. Một Cơ sở dữ liệu
+192.	Trong Powerpoint 2016, để hủy bỏ thao tác vừa thực hiện, ta ấn tổ hợp phím?
+1.	Ctrl + Z
+0. Ctrl + F5
+0. Ctrl + A
+0. Ctrl + X
+193.	Trong chương trình MS PowerPoint, chức năng Design/Themes dùng để làm gì? 
+0. Định dạng hiệu ứng lật trang
+0. Định đạng hiệu ứng cho các đối tượng trên slide
+0. Định dạng kiểu chữ cho slide
+1. Định dạng giao diện của slide
+194.	Trong Powerpoint 2016, cách nào để lựa chọn bố cục cho Slide?
+0. Format /Slide Design
+0. Insert/New Slide
+0. Home/New Slide
+1. Home/Layout
+195.	Trong Powerpoint 2016, cách nào để thêm 1 Slide mới?
+1.	Kích chuột phải vào Slide/New Slide
+0. Kích chuột phải vào Slide/Copy
+0. Kích chuột phải vào Slide/Copy
+0. Kích chuột phải vào Slide/Delete
+196.	Trong Powerpoint 2016, cách nào sau đây cho phép định dạng chung cho toàn bộ các Slide?
+0. View/Notes Page
+0. View/Normal
+0. View/Slide Sorter
+1. View/Slide Master
+197.	Trong Powerpoint 2016, cách nào để lựa chọn bố cục cho Slide đã chọn gồm tiêu đề và nội dung?	:
+1.	Home/Layout/Title and Content
+0. Home/Layout/Title Slide
+0. Home/Slide Design
+0. Home/Layout/Title Slide
+198.	Trong PowerPoint 2016, mẫu bố cục (Layout) Two Content có bao nhiêu placeholder?
+1. 3
+0. 2
+0. 4
+0. 5
+199.	Trong PowerPoint 2016, mẫu bố cục (Layout) Comparison có bao nhiêu placeholder?
+0. 2
+1. 5
+0. 3
+0. 4
+200.	Trong PowerPoint 2016, mẫu bố cục (Layout) Picture with Caption có bao nhiêu placeholder cho phép nhập văn bản?	:\
+0. 1
+1. 2
+0. 3
+0. 4
+201.	Internet có nghĩa là?
+0. Hệ thống thông tin toàn cầu có thể được truy nhập công cộng gồm các máy tính được liên kết với nhau
+0. Hệ thống thông tin toàn cầu có thể được truy nhập công cộng gồm các mạng máy tính trong một cơ quan được liên kết với nhau
+1. Hệ thống thông tin toàn cầu có thể được truy nhập công cộng gồm các mạng máy tính được liên kết với nhau
+0. Hệ thống thông tin toàn cầu có thể được truy nhập công cộng gồm các mạng máy tính trong một quốc gia được liên kết với nhau 
+202.	Phát biểu nào sau đây là sai?
+0. WWW là từ viết tắt của World Wide Web
+0. Chúng ta có thể đăng ký để sử dụng thư miễn phí tại địa chỉ MAIL.YAHOO.COM
+1. Internet là dịch vụ do công ty Internet tại Mỹ điều hành và thu phí
+0. Thư điện tử là nền tảng cho việc xây dựng văn phòng không giấy tờ
+203.	Thứ tự kết nối Internet theo đường quay số theo bạn là?
+0. Máy tính - điện thoại - modem - ISP (Internet Service Provider)
+0. Máy tính - ISP - điện thoại - modem
+1. Máy tính - modem - điện thoại - ISP
+0. Máy tính - điện thoại - ISP - modem
+204.	ISP là viết tắt của
+1.	Internet Service Provider
+0. Internet Server Provider
+0. Internet Super Provider
+0. Không có phương án đúng
+205.	WWW là viết tắt của?
+0. Word Wide Wed
+0. Word Wide Website
+0. Word Wild Web
+1. World Wide Web
+206.	Mỗi thiết bị khi tham gia vào một mạng máy tính nào đó cũng đều có
+1.	Địa chỉ IP
+0. Địa chỉ nhà
+0. Mã sản phẩm
+0. GPS
+207.	HTTP là gì?
+1.	Là giao thức truyền tải siêu văn bản
+0. Là ngôn ngữ để soạn thảo nội dung các trang Web
+0. Là tên của trang web
+0. Là địa chỉ của trang Web
+208.	Địa chỉ nào không phải là địa chỉ trang web?
+1.	ninhbinh@yahoo.com
+0. www.laodong.com.vn
+0. ngoisao.net
+0. mail.yahoo.com
+209.	Đâu là định nghĩa đúng nhất về trang Web?
+0. Là trang văn bản thông thường
+1. Là trang siêu văn bản phối hợp giữa văn bản thông thường với hình ảnh, âm thanh, video và cả các mối liên kết đến các trang siêu văn bản khác
+0. Là trang văn bản chứa các liên kết cơ sở dữ liệu ở bên trong nó
+0. Là trang văn bản chứa văn bản, hình ảnh
+210.	"Link" trên trang web có nghĩa là?
+0. Liên kết đến 1 trang web khác
+1. Liên kết đến 1 liên kết khác
+0. Liên kết
+0. Tất cả đều đúng
+211.	Đây là cụm từ viết tắt của địa chỉ tài nguyên trên Internet?
+0. URL (Universe Resource Internet)
+0. URL (Uniform Resource Location)
+1. URL (Uniform Resource Locator)
+0. Tất cả các đáp án đều đúng
+212.	Đâu là định nghĩa siêu liên kết?
+1.	Dùng liên kết các tài nguyên trên Internet qua các đường link trên trang Web
+0. Dùng tải các ứng dụng trên Internet xuống
+0. Dùng liên kết với các tài liệu trên Internet
+0. Dùng liên kết các đường dẫn trong một website
+213.	Thuật ngữ nào dùng để chỉ các trang tin tức trên mạng?
+1.	Website
+0. Trình duyệt Web
+0. Tên miền .net
+0. Webserver
+214.	Internet Explorer là gì?
+1.	Trình duyệt web
+0. 1 chuẩn mạng cục bộ
+0. Bộ giao thức
+0. Thiết bị kết nối các mạng trên Internet
+215.	Mozilla Firefox là gì?
+1.	Trình duyệt web
+0. 1 chuẩn mạng cục bộ
+0. Bộ giao thức
+0. Thiết bị kết nối các mạng trên Internet
+216.	Google Chrome là gì?
+0. 1 chuẩn mạng cục bộ
+1. Trình duyệt web
+0. Bộ giao thức
+0. Thiết bị kết nối các mạng trên Internet
+217.	Opera là gì?
+1.	Trình duyệt web
+0. 1 chuẩn mạng cục bộ
+0. Bộ giao thức
+0. Thiết bị kết nối các mạng trên Internet
+218.	Chương trình được sử dụng để xem các trang Web được gọi là gì?
+1.	Trình duyệt Web
+0. Bộ duyệt Web
+0. Chương trình xem Web
+0. Phần mềm xem Web
+219.	Để xem một trang Web, ta cần gõ địa chỉ của trang đó vào đâu?
+0. Thanh công cụ chuẩn của trình duyệt
+1. Thanh địa chỉ của trình duyệt
+0. Thanh liên kết của trình duyệt
+0. Thanh trạng thái của trình duyệt
+220.	Muốn xem được trang web, máy tính của bạn cần phải cài đặt
+0. Outlook Express
+1. Một chương trình duyệt web
+0. MS-FronPage
+0. MS-Word
+221.	Phần mềm nào sau đây không phải là trình duyệt Web
+0. Internet Explorer
+1. FireBug
+0. Firefox
+0. Chromium
+222.	Phát biểu nào sau là đúng về Mozilla Firefox và Chromium
+0. Chỉ có Mozilla Firefox là trình duyệt web
+0. Chỉ có Chromium là trình duyệt web
+1. Mozilla Firefox và Chromium là các trình duyệt web
+0. Mozila Firefox là trình duyệt web còn Chromium là phần mềm tìm kiếm
+223.	Nút nào trên thanh công cụ của trình duyệt web cho phép bạn tìm kiếm thông tin trên WWW?
+0. Home
+1. Search
+0. Refresh
+0. Next
+224.	Tường lửa là gì?
+0. Một hệ thống được xây dựng để đảm bảo an ninh cho công ty
+1. Tường lửa là một thiết bị phần cứng và/hoặc một phần mềm hoạt động trong một môi trường máy tính nối mạng có mục đích chống lại sự xâm nhập trái phép từ Internet
+0. Một hệ thống báo cháy
+0. Một hệ thống bảo mật thông tin
+225.	Dấu hiệu nhận biết một website an toàn?
+0. Giao diện đẹp, chức năng và menu có sắp thứ tự
+1. Sử dụng giao thức bảo mật để truyền tải nội dung
+0. Có logo chứng nhận bảo mật trên website
+0. Có địa chỉ công ty xây dựng website
+226.	Trình duyệt web không thể hiển thị trang web yêu cầu, có thể do:
+1.	Địa chỉ truy cập không tồn tại hoặc địa chỉ truy cập bị nhà quản trị mạng ngăn không cho truy cập
+0. Địa chỉ truy cập không nằm trên máy chủ của Việt Nam
+0. Địa chỉ truy cập không được lưu vào bộ nhớ đệm của trình duyệt
+0. Địa chỉ truy cập là một trang web cá nhân
+227.	Phát biểu nào dưới đây là sai?
+0. Mở nhiều cửa sổ duyệt web cho nhiều địa chỉ web khác nhau.
+0. Vừa mở cửa sổ duyệt web, vừa chơi game trong lúc chờ trang web xuất hiện đầy đủ nội dung.
+1. Nhấn nút BACK để đóng cửa sổ duyệt Web.
+0. Nhấn nút REFRESH là để bắt đầu lại quá trình tải trang web từ máy phục vụ về máy cá nhân của người dùng.
+228.	Các thành phần của tên miền được phân cách bằng ký tự gì?
+1.	Dấu “.”
+0. Dấu “,”
+0. Dấu “#”
+0. Dấu ";"
+229.	Để truy cập vào một trang Web chúng ta cần phải biết:
+1.	Địa chỉ của trang web
+0. Hệ điều hành đang sử dụng
+0. Trang web đó của nước nào
+0. Tất cả đều sai
+230.	Để truy cập vào một Website ta phải biết
+0. IP của của máy tính
+1. Tên miền của Website đó
+0. Website đó được đặt tại máy chủ nào
+0. Tất cả đều sai
+231.	Địa chỉ nào không phải là địa chỉ trang web?
+0. www.laodong.com.vn
+0. ngoisao.net
+1. ninhbinh@yahoo.com
+0. mail.yahoo.com
+232.	Trong Internet Explorer phiên bản 7 hoặc mới hơn, phím tắt để thêm một Tab?
+1.	Ctrl+T
+0. Ctrl+N
+0. Alt+N
+0. Alt+H
+233.	Trong Internet Explorer phiên bản 7 hoặc mới hơn, phím tắt chuyển đến Tab liền kề bên trái?
+1.	Ctrl+Shift+Tab
+0. Ctrl+Tab
+0. Alt+Tab
+0. Alt+Shift+Tab
+234.	Trong Internet Explorer phiên bản 7 hoặc mới hơn, phím tắt chuyển đến Tab liền kề bên phải?
+0. Ctrl+Shift+Tab
+0. Alt+Tab
+1. Ctrl+Tab
+0. Alt+Shift+Tab
+235.	Internet Explorer phiên bản 7 hoặc mới hơn, phím tắt Ctrl + Tab dùng để làm gì?
+1.	Chuyển đến Tab liền kề bên phải
+0. Thêm 1 tab mới
+0. Trở về trang chủ
+0. Thoát khỏi trình duyệt web
+236.	Trong Internet Explorer phiên bản 7 hoặc mới hơn, phím tắt để đóng một Tab?
+0. Ctrl+Q
+1. Ctrl+W
+0. Ctrl+C
+0. Ctrl+F4
+237.	Trong Internet Explorer phiên bản 7 hoặc mới hơn, phím tắt Ctrl + W dùng để làm gì?
+0. Thêm 1 tab mới
+0. Trở về trang chủ
+0. Thoát khỏi trình duyệt web
+1. Xóa 1 tab
+238.	Nút nào trên thanh công cụ của trình duyệt web cho phép tải lại một trang web?
+0. Home
+0. Back
+0. Next
+1. Refresh
+239.	Nút Refresh trên thanh công cụ của trình duyệt Web cho phép?
+1.	Tải lại một trang web
+0. Đi đến một trang web khác
+0. Trở về trang chủ
+0. Thoát khỏi trình duyệt web
+240.	Để ngừng tải nội dung một trang Web từ máy chủ, kích chuột tại nút nào sau đây trong cửa sổ trình duyệt?
+1.	Stop
+0. Disconnect
+0. End
+0. Start`;
+
+let questions = [];
+let currentIndex = 0;
+let answers = []; // Track user answers
+let correctCount = 0;
+
+function parseData(data) {
+    const lines = data.split('\n').filter(line => line.trim() !== "");
+    let currentQ = null;
+    let optionCount = 0;
+
+    lines.forEach(line => {
+        const trimmed = line.trim();
+        
+        // Check if line is a question (starts with number + tab)
+        if (trimmed.match(/^\d+\.\t/)) {
+            // If we have a complete question with 4 options, save it
+            if (currentQ && currentQ.options.length === 4) {
+                questions.push(currentQ);
+            }
+            // Start new question
+            currentQ = { question: trimmed.replace(/^\d+\.\t/, ""), options: [] };
+            optionCount = 0;
+        } else if (trimmed && currentQ && optionCount < 4) {
+            // It's an option line (1. or 0.)
+            // Check if it starts with "1." (correct answer) or "0." (wrong answer)
+            const isCorrect = /^1\./.test(trimmed);
+            // Remove the first "1. " or "0. " part (handle both with and without space after dot)
+            const text = trimmed.replace(/^[01]\.[\s\t]+/, "").trim();
+            if (text) {
+                currentQ.options.push({ text, isCorrect });
+                optionCount++;
+            }
+        }
+    });
+    
+    // Don't forget the last question
+    if (currentQ && currentQ.options.length === 4) {
+        questions.push(currentQ);
+    }
+    
+    // Initialize answers array
+    answers = new Array(questions.length).fill(null);
+}
+
+function showQuestion() {
+    const q = questions[currentIndex];
+    document.getElementById("current-index").innerText = currentIndex + 1;
+    document.getElementById("total-questions").innerText = questions.length;
+    document.getElementById("question-box").innerText = q.question;
+    
+    // Update progress bar
+    const progress = ((currentIndex + 1) / questions.length) * 100;
+    document.getElementById("progress-fill").style.width = progress + "%";
+    
+    const optionsBox = document.getElementById("options-box");
+    optionsBox.innerHTML = "";
+    document.getElementById("feedback-box").className = "";
+    document.getElementById("feedback-box").textContent = "";
+    
+    // Update button states
+    document.getElementById("prev-btn").disabled = currentIndex === 0;
+    document.getElementById("next-btn").disabled = answers[currentIndex] === null;
+
+    q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.innerText = opt.text;
+        
+        // If already answered, show the answer state
+        if (answers[currentIndex] !== null) {
+            btn.classList.add("answered");
+            btn.disabled = true;
+            
+            if (idx === answers[currentIndex]) {
+                if (opt.isCorrect) {
+                    btn.classList.add("correct");
+                } else {
+                    btn.classList.add("incorrect");
+                }
+            }
+            
+            // Show correct answer
+            if (opt.isCorrect) {
+                btn.classList.add("correct");
+            }
+        } else {
+            btn.onclick = () => handleAnswer(idx, opt.isCorrect);
+        }
+        optionsBox.appendChild(btn);
+    });
+}
+
+function handleAnswer(selectedIdx, isCorrect) {
+    answers[currentIndex] = selectedIdx;
+    
+    // Update correct count
+    if (isCorrect) {
+        correctCount++;
+    }
+    document.getElementById("correct-count").innerText = correctCount;
+    
+    // Show feedback
+    const feedbackBox = document.getElementById("feedback-box");
+    feedbackBox.classList.add("show");
+    
+    if (isCorrect) {
+        feedbackBox.className = "show correct-feedback";
+        feedbackBox.textContent = "✓ Chính xác! Câu trả lời của bạn là đúng.";
+    } else {
+        feedbackBox.className = "show incorrect-feedback";
+        feedbackBox.textContent = "✗ Sai rồi! Câu trả lời đúng đã được hiển thị ở dưới (màu xanh).";
+    }
+    
+    // Redisplay question to show correct/incorrect states
+    showQuestion();
+    
+    // Enable next button
+    document.getElementById("next-btn").disabled = false;
+}
+
+function nextQuestion() {
+    if (currentIndex < questions.length - 1) {
+        currentIndex++;
+        showQuestion();
+    } else {
+        showResults();
+    }
+}
+
+function previousQuestion() {
+    if (currentIndex > 0) {
+        currentIndex--;
+        showQuestion();
+    }
+}
+
+function showResults() {
+    document.getElementById("quiz-view").style.display = "none";
+    document.getElementById("results").classList.add("show");
+    
+    document.getElementById("final-score").textContent = correctCount + "/" + questions.length;
+    document.getElementById("correct-answers").textContent = correctCount;
+    document.getElementById("total-answers").textContent = questions.length;
+    
+    const percentage = Math.round((correctCount / questions.length) * 100);
+    document.getElementById("score-text").textContent = 
+        `Bạn trả lời đúng ${correctCount} / ${questions.length} câu (${percentage}%)`;
+}
+
+function restartQuiz() {
+    currentIndex = 0;
+    answers = new Array(questions.length).fill(null);
+    correctCount = 0;
+    document.getElementById("correct-count").innerText = "0";
+    document.getElementById("quiz-view").style.display = "block";
+    document.getElementById("results").classList.remove("show");
+    showQuestion();
+}
+
+// Initialize
+parseData(rawData);
+showQuestion();
+</script>
+
+</body>
+</html>
